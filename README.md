@@ -95,3 +95,4 @@ Cypress: End-to-End testing for validation of critical workflows
 Vitest + Vue Test Utils: Unit testing of components
 
 LocalStorage: Persistence of new measurements on the client side
+
