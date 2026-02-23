@@ -1,0 +1,96 @@
+# .gitlab-ci.yml
+stages:
+  - install
+  - lint
+  - test
+  - build
+  - deploy
+
+variables:
+  NODE_VERSION: '18'
+
+# -----------------------------
+# Install dependencies
+# -----------------------------
+install_dependencies:
+  image: node:${NODE_VERSION}-alpine
+  stage: install
+  script:
+    - npm ci
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - node_modules/
+
+# -----------------------------
+# Lint (optional)
+# -----------------------------
+lint:
+  image: node:${NODE_VERSION}-alpine
+  stage: lint
+  script:
+    - npm run lint || echo "Lint finished"
+  allow_failure: true
+
+# -----------------------------
+# Stage 3: Unit Tests (Vitest)
+# -----------------------------
+unit_tests:
+  image: node:${NODE_VERSION}-alpine
+  stage: test
+  script:
+    - npm ci
+    - npx vitest run --reporter=dot
+  artifacts:
+    when: always
+    paths:
+      - vitest-results/
+
+# -----------------------------
+# Stage 4: E2E Tests (Cypress)
+# -----------------------------
+e2e_tests:
+  image: cypress/browsers:node18.16.0-chrome117-ff117
+  stage: test
+  services:
+    - name: cypress/browsers:node18.16.0-chrome117-ff117
+      alias: cypress
+  before_script:
+    - npm ci
+    - npm run dev &
+    - npx wait-on http://localhost:5173
+  script:
+    - npx cypress run
+  artifacts:
+    when: always
+    paths:
+      - cypress/screenshots
+      - cypress/videos
+
+# -----------------------------
+# Stage 5: Build
+# -----------------------------
+build_app:
+  image: node:${NODE_VERSION}-alpine
+  stage: build
+  script:
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+# -----------------------------
+# Stage 6: Deploy
+# -----------------------------
+deploy_simulation:
+  image: node:${NODE_VERSION}-alpine
+  stage: deploy
+  script:
+    - echo "Simulazione deploy in corso..."
+    - echo "I file buildati si trovano in dist/:"
+    - ls -la dist/
+    - echo "Deploy completato (simulazione)."
+  dependencies:
+    - build_app
